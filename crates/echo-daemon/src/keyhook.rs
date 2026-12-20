@@ -12,7 +12,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 };
 
 /// 低级键盘事件通知（wParam = vk | (scan << 16)，lParam = is_up | (e0 << 1)）。
-pub const WM_APP_LL_KEY: u32 = windows_sys::Win32::UI::WindowsAndMessaging::WM_APP + 2;
+pub const WM_APP_LL_KEY: u32 = windows_sys::Win32::UI::WindowsAndMessaging::WM_APP + 3;
 
 static TARGET: AtomicPtr<core::ffi::c_void> = AtomicPtr::new(std::ptr::null_mut());
 

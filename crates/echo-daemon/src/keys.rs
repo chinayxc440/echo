@@ -8,10 +8,16 @@ pub const MOD_ALT: u8 = 4;
 pub const MOD_WIN: u8 = 8;
 
 const VK_TAB: u8 = 0x09;
+const VK_RETURN: u8 = 0x0D;
 const VK_SHIFT: u16 = 0x10;
 const VK_CONTROL: u16 = 0x11;
 const VK_MENU: u16 = 0x12;
 const VK_ESCAPE: u8 = 0x1B;
+const VK_SPACE: u8 = 0x20;
+const VK_LEFT: u8 = 0x25;
+const VK_UP: u8 = 0x26;
+const VK_RIGHT: u8 = 0x27;
+const VK_DOWN: u8 = 0x28;
 const VK_LWIN: u8 = 0x5B;
 const VK_RWIN: u8 = 0x5C;
 const VK_F4: u8 = 0x73;
@@ -22,6 +28,7 @@ const VK_RCONTROL: u8 = 0xA3;
 const VK_LMENU: u8 = 0xA4;
 const VK_RMENU: u8 = 0xA5;
 const VK_OEM_PERIOD: u8 = 0xBE;
+const VK_OEM_2: u8 = 0xBF;
 
 const RI_KEY_E0: u16 = 2;
 const RI_KEY_E1: u16 = 4;
@@ -47,11 +54,19 @@ pub fn normalize_vk(vkey: u16, make: u16, flags: u16) -> Option<u8> {
     })
 }
 
+pub fn normalize_ll_vk(vkey: u16, make: u16, e0: bool) -> Option<u8> {
+    normalize_vk(vkey, make, if e0 { RI_KEY_E0 } else { 0 })
+}
+
 pub fn is_modifier(vk: u8) -> bool {
     matches!(
         vk,
         VK_LSHIFT | VK_RSHIFT | VK_LCONTROL | VK_RCONTROL | VK_LMENU | VK_RMENU | VK_LWIN | VK_RWIN
     )
+}
+
+pub fn is_alt_or_shift(vk: u8) -> bool {
+    matches!(vk, VK_LSHIFT | VK_RSHIFT | VK_LMENU | VK_RMENU)
 }
 
 /// 256 位按下状态。
@@ -115,9 +130,12 @@ const fn sc(mods: u8, vk: u8, name: &'static str) -> Shortcut {
 
 const C: u8 = MOD_CTRL;
 const CS: u8 = MOD_CTRL | MOD_SHIFT;
+const A: u8 = MOD_ALT;
+const W: u8 = MOD_WIN;
+const WC: u8 = MOD_WIN | MOD_CTRL;
 
 /// 白名单快捷键（修饰键必须完全一致，例如 Ctrl+Shift+C 不算 Ctrl+C）。
-pub const SHORTCUTS: [Shortcut; 28] = [
+pub const SHORTCUTS: [Shortcut; 54] = [
     sc(C, b'C', "Ctrl+C"),
     sc(C, b'V', "Ctrl+V"),
     sc(C, b'X', "Ctrl+X"),
@@ -125,37 +143,67 @@ pub const SHORTCUTS: [Shortcut; 28] = [
     sc(C, b'Y', "Ctrl+Y"),
     sc(C, b'S', "Ctrl+S"),
     sc(C, b'A', "Ctrl+A"),
+    sc(C, b'B', "Ctrl+B"),
     sc(C, b'F', "Ctrl+F"),
+    sc(C, b'K', "Ctrl+K"),
+    sc(C, b'L', "Ctrl+L"),
     sc(C, b'T', "Ctrl+T"),
     sc(C, b'W', "Ctrl+W"),
     sc(C, b'N', "Ctrl+N"),
     sc(C, b'P', "Ctrl+P"),
     sc(C, b'R', "Ctrl+R"),
     sc(C, VK_TAB, "Ctrl+Tab"),
+    sc(C, VK_OEM_2, "Ctrl+/"),
+    sc(C, VK_RETURN, "Ctrl+Enter"),
+    sc(C, VK_SPACE, "Ctrl+Space"),
+    sc(CS, b'C', "Ctrl+Shift+C"),
+    sc(CS, b'P', "Ctrl+Shift+P"),
     sc(CS, b'T', "Ctrl+Shift+T"),
     sc(CS, b'Z', "Ctrl+Shift+Z"),
+    sc(CS, VK_TAB, "Ctrl+Shift+Tab"),
     sc(CS, VK_ESCAPE, "Ctrl+Shift+Esc"),
-    sc(MOD_ALT, VK_TAB, "Alt+Tab"),
-    sc(MOD_ALT, VK_F4, "Alt+F4"),
-    sc(MOD_WIN, b'D', "Win+D"),
-    sc(MOD_WIN, b'E', "Win+E"),
-    sc(MOD_WIN, b'L', "Win+L"),
-    sc(MOD_WIN, b'V', "Win+V"),
-    sc(MOD_WIN, b'R', "Win+R"),
-    sc(MOD_WIN, b'I', "Win+I"),
-    sc(MOD_WIN, VK_TAB, "Win+Tab"),
-    sc(MOD_WIN | MOD_SHIFT, b'S', "Win+Shift+S"),
-    sc(MOD_WIN, VK_OEM_PERIOD, "Win+."),
+    sc(A, VK_TAB, "Alt+Tab"),
+    sc(A, VK_F4, "Alt+F4"),
+    sc(A, b'A', "Alt+A"),
+    sc(A, b'S', "Alt+S"),
+    sc(A, b'X', "Alt+X"),
+    sc(A, b'1', "Alt+1"),
+    sc(A, VK_SPACE, "Alt+Space"),
+    sc(A, VK_LEFT, "Alt+Left"),
+    sc(A, VK_RIGHT, "Alt+Right"),
+    sc(W, b'A', "Win+A"),
+    sc(W, b'D', "Win+D"),
+    sc(W, b'E', "Win+E"),
+    sc(W, b'L', "Win+L"),
+    sc(W, b'V', "Win+V"),
+    sc(W, b'R', "Win+R"),
+    sc(W, b'I', "Win+I"),
+    sc(W, VK_TAB, "Win+Tab"),
+    sc(W, VK_SPACE, "Win+Space"),
+    sc(W, VK_UP, "Win+Up"),
+    sc(W, VK_DOWN, "Win+Down"),
+    sc(W, VK_LEFT, "Win+Left"),
+    sc(W, VK_RIGHT, "Win+Right"),
+    sc(W | MOD_SHIFT, b'S', "Win+Shift+S"),
+    sc(W, VK_OEM_PERIOD, "Win+."),
+    sc(WC, VK_LEFT, "Win+Ctrl+Left"),
+    sc(WC, VK_RIGHT, "Win+Ctrl+Right"),
+    sc(W | A, VK_TAB, "Win+Alt+Tab"),
+    // 纯修饰键组合（由按键抬起判定，vk=0 不走常规 match_shortcut）
+    sc(A | MOD_SHIFT, 0, "Alt+Shift"),
 ];
 
 pub const SHORTCUT_COUNT: usize = SHORTCUTS.len();
+pub const ALT_SHIFT_IDX: usize = SHORTCUTS.len() - 1;
 
 /// 命中的白名单下标。
 pub fn match_shortcut(mods: u8, vk: u8) -> Option<usize> {
-    if mods == 0 {
+    if mods == 0 || vk == 0 {
         return None;
     }
-    SHORTCUTS.iter().position(|s| s.mods == mods && s.vk == vk)
+    SHORTCUTS
+        .iter()
+        .position(|s| s.vk != 0 && s.mods == mods && s.vk == vk)
 }
 
 #[cfg(test)]
@@ -211,5 +259,11 @@ mod tests {
         for (i, a) in SHORTCUTS.iter().enumerate() {
             assert!(SHORTCUTS[i + 1..].iter().all(|b| b.name != a.name));
         }
+        assert_eq!(SHORTCUTS[ALT_SHIFT_IDX].name, "Alt+Shift");
+        assert_eq!(match_shortcut(MOD_ALT | MOD_SHIFT, 0), None);
+        assert_eq!(
+            match_shortcut(MOD_WIN | MOD_ALT, VK_TAB).map(|i| SHORTCUTS[i].name),
+            Some("Win+Alt+Tab")
+        );
     }
 }

@@ -24,6 +24,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 
 use crate::foreground::Hook;
 use crate::input::InputTracker;
+use crate::keyhook::KeyHook;
 use crate::pipe::PipeServer;
 use crate::recorder::Recorder;
 use crate::scheduler::Scheduler;
@@ -61,6 +62,7 @@ pub struct Daemon {
     pub tray: Tray,
     pub pipe: Option<PipeServer>,
     pub hook: Option<Hook>,
+    pub key_hook: Option<KeyHook>,
     pub scheduler: Scheduler,
     pub toaster: Toaster,
     pub started_at: i64,
@@ -98,6 +100,7 @@ impl Daemon {
             tray: Tray::new(hwnd),
             pipe: None,
             hook: None,
+            key_hook: None,
             scheduler: Scheduler::default(),
             toaster: Toaster::default(),
             started_at: now,
@@ -127,6 +130,11 @@ impl Daemon {
         self.hook = Hook::install(hwnd);
         if self.hook.is_none() {
             echo_core::log_error!("SetWinEventHook 失败");
+        }
+        self.key_hook = KeyHook::install(hwnd);
+        self.input.set_has_key_hook(self.key_hook.is_some());
+        if self.key_hook.is_none() {
+            echo_core::log_warn!("WH_KEYBOARD_LL 安装失败，快捷键将退回 Raw Input");
         }
         unsafe {
             WTSRegisterSessionNotification(hwnd, NOTIFY_FOR_THIS_SESSION);
@@ -406,6 +414,7 @@ impl Daemon {
             }
         }
         self.hook = None;
+        self.key_hook = None;
         echo_core::log_info!("daemon 退出（{kind:?}）");
     }
 }

@@ -66,15 +66,38 @@ impl Counts {
             self.hour = (s, s + 3600);
         }
         self.keys[vk as usize] += 1;
-        if let Some(i) = combo.filter(|&i| i < SHORTCUT_COUNT) {
-            if !(self.day.0 <= now && now < self.day.1) {
-                self.roll_shortcuts(out);
-                let d = daytime::logical_day(now, self.day_start, tz);
-                self.day = daytime::day_range(d, self.day_start, tz);
-                self.day_key = daytime::day_key(d);
-            }
-            self.shortcuts[i] += 1;
+        if let Some(i) = combo {
+            self.bump_shortcut(out, i, now, tz);
         }
+    }
+
+    pub fn add_shortcut(
+        &mut self,
+        out: &mut FlushBatch,
+        combo: usize,
+        now: i64,
+        tz: &dyn TimeZone,
+    ) {
+        self.bump_shortcut(out, combo, now, tz);
+    }
+
+    fn bump_shortcut(
+        &mut self,
+        out: &mut FlushBatch,
+        combo: usize,
+        now: i64,
+        tz: &dyn TimeZone,
+    ) {
+        if combo >= SHORTCUT_COUNT {
+            return;
+        }
+        if !(self.day.0 <= now && now < self.day.1) {
+            self.roll_shortcuts(out);
+            let d = daytime::logical_day(now, self.day_start, tz);
+            self.day = daytime::day_range(d, self.day_start, tz);
+            self.day_key = daytime::day_key(d);
+        }
+        self.shortcuts[combo] += 1;
     }
 
     pub fn add_click(&mut self, out: &mut FlushBatch, app: AppId, b: Button, now: i64) {

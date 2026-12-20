@@ -3,7 +3,7 @@
 //! WM_INPUT 的处理必须很轻：栈上缓冲、不分配内存。隐私红线：只计数，不保存按键顺序或内容。
 
 use echo_core::daytime::TimeZone;
-use windows_sys::Win32::Foundation::{HWND, LPARAM, POINT, RECT};
+use windows_sys::Win32::Foundation::{HWND, LPARAM, POINT, RECT, WPARAM};
 use windows_sys::Win32::Graphics::Gdi::{
     GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromPoint,
 };
@@ -49,12 +49,65 @@ pub fn register(hwnd: HWND) -> bool {
 #[derive(Default)]
 pub struct InputTracker {
     keys: KeyState,
+    ll_keys: KeyState,
+    alt_shift_armed: bool,
+    has_key_hook: bool,
     wheel_acc: i32,
     last_pt: Option<POINT>,
     monitor: Option<(RECT, f64)>,
 }
 
 impl InputTracker {
+    pub fn set_has_key_hook(&mut self, v: bool) {
+        self.has_key_hook = v;
+    }
+
+    pub fn on_ll_key(
+        &mut self,
+        wp: WPARAM,
+        lp: LPARAM,
+        rec: &mut Recorder,
+        tz: &dyn TimeZone,
+        idle_secs: i64,
+    ) {
+        let vkey = (wp & 0xFFFF) as u16;
+        let make = ((wp >> 16) & 0xFFFF) as u16;
+        let is_up = (lp & 1) != 0;
+        let e0 = (lp & 2) != 0;
+        let Some(vk) = keys::normalize_ll_vk(vkey, make, e0) else {
+            return;
+        };
+        let now = crate::win::now_unix();
+        if !rec.is_recording() {
+            return;
+        }
+        rec.note_input(now, idle_secs);
+        if is_up {
+            self.ll_keys.release(vk);
+            if self.alt_shift_armed && keys::is_alt_or_shift(vk) {
+                self.alt_shift_armed = false;
+                rec.add_shortcut(keys::ALT_SHIFT_IDX, now, tz);
+            }
+            return;
+        }
+        if !self.ll_keys.press(vk) {
+            return;
+        }
+        if keys::is_modifier(vk) {
+            let mods = self.ll_keys.modifiers();
+            if mods == (keys::MOD_ALT | keys::MOD_SHIFT) {
+                self.alt_shift_armed = true;
+            } else if mods & !(keys::MOD_ALT | keys::MOD_SHIFT) != 0 {
+                self.alt_shift_armed = false;
+            }
+            return;
+        }
+        self.alt_shift_armed = false;
+        if let Some(combo) = keys::match_shortcut(self.ll_keys.modifiers(), vk) {
+            rec.add_shortcut(combo, now, tz);
+        }
+    }
+
     pub fn on_wm_input(
         &mut self,
         lparam: LPARAM,
@@ -99,7 +152,7 @@ impl InputTracker {
         if !self.keys.press(vk) {
             return; // 长按重复
         }
-        let combo = if keys::is_modifier(vk) {
+        let combo = if self.has_key_hook || keys::is_modifier(vk) {
             None
         } else {
             keys::match_shortcut(self.keys.modifiers(), vk)
@@ -193,20 +246,29 @@ impl InputTracker {
     /// 锁屏 / 睡眠 / 暂停时清空按下状态和光标位置。
     pub fn reset(&mut self) {
         self.keys.clear();
+        self.ll_keys.clear();
+        self.alt_shift_armed = false;
         self.wheel_acc = 0;
         self.invalidate_monitors();
     }
 
     /// 定时校正：丢了抬起事件（例如管理员窗口在前台时松开）的键，按系统真实状态清掉。
     pub fn reconcile_keys(&mut self) {
-        if !self.keys.any_down() {
-            return;
-        }
-        for vk in 1..=254u8 {
-            if self.keys.is_down(vk) && unsafe { GetAsyncKeyState(vk as i32) } as u16 & 0x8000 == 0
-            {
-                self.keys.release(vk);
+        for state in [&mut self.keys, &mut self.ll_keys] {
+            if !state.any_down() {
+                continue;
             }
+            for vk in 1..=254u8 {
+                if state.is_down(vk) && unsafe { GetAsyncKeyState(vk as i32) } as u16 & 0x8000 == 0
+                {
+                    state.release(vk);
+                }
+            }
+        }
+        if self.ll_keys.modifiers() & (keys::MOD_ALT | keys::MOD_SHIFT)
+            != (keys::MOD_ALT | keys::MOD_SHIFT)
+        {
+            self.alt_shift_armed = false;
         }
     }
 }

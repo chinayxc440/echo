@@ -92,7 +92,7 @@ pub struct KeyboardView {
 }
 
 /// 快捷键排行最多显示几条
-pub const SHORTCUT_ROWS: usize = 6;
+pub const SHORTCUT_ROWS: usize = 12;
 
 fn md(d: Date) -> String {
     format!("{}月{}日", u8::from(d.month()), d.day())

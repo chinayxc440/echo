@@ -286,6 +286,12 @@ impl Recorder {
         }
     }
 
+    pub fn add_shortcut(&mut self, combo: usize, now: i64, tz: &dyn TimeZone) {
+        if self.is_recording() {
+            self.counts.add_shortcut(&mut self.pending, combo, now, tz);
+        }
+    }
+
     pub fn add_click(&mut self, b: Button, now: i64) {
         if let Some(app) = self.current_app() {
             self.counts.add_click(&mut self.pending, app, b, now);

@@ -248,7 +248,11 @@ mod tests {
             Some("Ctrl+C")
         );
         k.press(VK_RSHIFT);
-        assert_eq!(match_shortcut(k.modifiers(), b'C'), None);
+        assert_eq!(
+            match_shortcut(k.modifiers(), b'C').map(|i| SHORTCUTS[i].name),
+            Some("Ctrl+Shift+C")
+        );
+        assert_eq!(match_shortcut(k.modifiers(), b'A'), None);
         assert_eq!(
             match_shortcut(k.modifiers(), VK_ESCAPE).map(|i| SHORTCUTS[i].name),
             Some("Ctrl+Shift+Esc")

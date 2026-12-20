@@ -81,13 +81,7 @@ impl Counts {
         self.bump_shortcut(out, combo, now, tz);
     }
 
-    fn bump_shortcut(
-        &mut self,
-        out: &mut FlushBatch,
-        combo: usize,
-        now: i64,
-        tz: &dyn TimeZone,
-    ) {
+    fn bump_shortcut(&mut self, out: &mut FlushBatch, combo: usize, now: i64, tz: &dyn TimeZone) {
         if combo >= SHORTCUT_COUNT {
             return;
         }

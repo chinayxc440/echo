@@ -21,9 +21,8 @@ pub struct KeyHook(HHOOK);
 impl KeyHook {
     pub fn install(target: HWND) -> Option<KeyHook> {
         TARGET.store(target, Ordering::Relaxed);
-        let h = unsafe {
-            SetWindowsHookExW(WH_KEYBOARD_LL, Some(on_ll_key), std::ptr::null_mut(), 0)
-        };
+        let h =
+            unsafe { SetWindowsHookExW(WH_KEYBOARD_LL, Some(on_ll_key), std::ptr::null_mut(), 0) };
         (!h.is_null()).then_some(KeyHook(h))
     }
 }
@@ -42,8 +41,7 @@ unsafe extern "system" fn on_ll_key(code: i32, wp: WPARAM, lp: LPARAM) -> LRESUL
             let msg = wp as u32;
             let is_up = msg == WM_KEYUP || msg == WM_SYSKEYUP || (kb.flags & LLKHF_UP) != 0;
             let e0 = (kb.flags & LLKHF_EXTENDED) != 0;
-            let packed_wp =
-                (kb.vkCode as usize & 0xFFFF) | ((kb.scanCode as usize & 0xFFFF) << 16);
+            let packed_wp = (kb.vkCode as usize & 0xFFFF) | ((kb.scanCode as usize & 0xFFFF) << 16);
             let packed_lp = (is_up as isize) | ((e0 as isize) << 1);
             unsafe { PostMessageW(target, WM_APP_LL_KEY, packed_wp, packed_lp) };
         }
